@@ -1,0 +1,17 @@
+{
+  "url": "http://10.255.255.1",
+  "host": "10.255.255.1",
+  "port": 80,
+  "path": "/",
+  "dns_ips": [
+    "10.255.255.1"
+  ],
+  "chosen_ip": "10.255.255.1",
+  "tcp_ms": null,
+  "local_addr": null,
+  "peer_addr": null,
+  "http_status": null,
+  "body_preview": "",
+  "stage": "tcp",
+  "error": "timed out"
+}

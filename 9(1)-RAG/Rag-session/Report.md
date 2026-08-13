@@ -122,9 +122,15 @@ Pinecone은 인덱스 생성 시점에 `metric`을 고정하며(`cosine` / `dotp
 
 ## 7. 실행 스크린샷
 
-- [ ] Data Management 탭 — Download → Embedding(3200×4096) → BM25 → Pinecone(3,200 vectors) → Hybrid 완료 화면
-- [ ] Search Playground — `Who suggested Lincoln grow a beard?` BM25/Vector/Hybrid 비교
-- [ ] Search Playground — `Why is Tesla so hyped?` BM25/Vector/Hybrid 비교
-- [ ] RAG Test — No RAG vs BM25/Vector/Hybrid RAG 답변 비교
+- Data Management 탭 — Download → Embedding(3200×4096) → BM25 → Pinecone(3,200 vectors) → Hybrid 완료 화면
+<img width="951" height="843" alt="rag capture" src="https://github.com/user-attachments/assets/31e67e0f-1526-4f2f-a222-570c19eb9fa0" />
 
-*(위 캡처 이미지를 이 섹션에 첨부)*
+- Search Playground — `Who suggested Lincoln grow a beard?` BM25/Vector/Hybrid 비교
+    <img width="1003" height="821" alt="sp 01" src="https://github.com/user-attachments/assets/f3efe58f-82cc-4019-b98e-abdeb49a6d51" />
+  
+- Search Playground — `Why is Tesla so hyped?` BM25/Vector/Hybrid 비교
+  <img width="988" height="847" alt="sp02" src="https://github.com/user-attachments/assets/3940163e-e55e-4f02-b613-a84c1db4bfa0" />
+
+- RAG Test — No RAG vs BM25/Vector/Hybrid RAG 답변 비교
+<img width="767" height="412" alt="image" src="https://github.com/user-attachments/assets/aa97eec6-421c-46f6-b6ab-f002101cc236" />
+

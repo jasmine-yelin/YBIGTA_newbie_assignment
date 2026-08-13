@@ -1,7 +1,16 @@
 # RAG Playground
 
 Wikipedia 3,200개 passage를 활용한 RAG(Retrieval-Augmented Generation) 실습 프로젝트입니다.
-BM25, Vector, Hybrid 세 가지 검색 방식을 직접 구현하고, LLM 답변 생성까지 완성합니다.
+BM25(키워드), Vector(임베딩), Hybrid(RRF) 세 가지 검색 방식을 구현하고, Solar LLM 답변 생성까지 완성했습니다.
+
+> 실행 결과·검색 방식 비교·metric 실험 등 분석은 [Report.md](Report.md) 참고.
+
+## 개요
+
+- **인덱싱**: Pinecone(벡터) / Elasticsearch Cloud(BM25·Hybrid)
+- **임베딩**: Upstage Solar `solar-embedding-1-large` (4096차원)
+- **LLM**: Upstage Solar (`solar-mini`, OpenAI 호환 API)
+- 각 검색 수단별 결과를 비교하고, No RAG vs RAG 답변 품질을 확인
 
 ## 학습 목표
 
@@ -17,36 +26,37 @@ BM25, Vector, Hybrid 세 가지 검색 방식을 직접 구현하고, LLM 답변
 Rag-session/
 ├── app/
 │   ├── streamlit_app.py          # Streamlit UI (수정 불필요)
-│   └── llm.py                    # [TODO] Solar LLM 답변 생성
+│   └── llm.py                    # ✅ Solar LLM 답변 생성
 │
 ├── data/
 │   ├── download.py               # HuggingFace 데이터 다운로드 (완성됨)
-│   ├── raw/                      # corpus.jsonl, qa.jsonl (다운로드 후 생성)
-│   └── processed/                # embeddings.npy, embedding_ids.json (임베딩 후 생성)
+│   ├── raw/                      # corpus.jsonl, qa.jsonl (다운로드 후 생성, gitignore)
+│   └── processed/                # embeddings.npy, embedding_ids.json (임베딩 후 생성, gitignore)
 │
 ├── ingest/
-│   ├── embedding.py              # [TODO] 임베딩 계산 (embed_passages, embed_query)
+│   ├── embedding.py              # ✅ 임베딩 계산 (embed_passages, embed_query)
 │   ├── elastic/
-│   │   └── ingest.py             # [TODO] Elasticsearch BM25 인덱스 적재
+│   │   └── ingest.py             # ✅ Elasticsearch BM25 인덱스 적재
 │   ├── pinecone/
-│   │   └── ingest.py             # [TODO] Pinecone 벡터 적재
+│   │   └── ingest.py             # ✅ Pinecone 벡터 적재
 │   └── hybrid/
-│       └── ingest.py             # [TODO] Elasticsearch Hybrid 인덱스 적재
+│       └── ingest.py             # ✅ Elasticsearch Hybrid 인덱스 적재
 │
 ├── retrievers/
 │   ├── elastic/
-│   │   └── retriever.py          # [TODO] BM25 검색
+│   │   └── retriever.py          # ✅ BM25 검색
 │   ├── pinecone/
-│   │   └── retriever.py          # [TODO] Vector 검색
+│   │   └── retriever.py          # ✅ Vector 검색
 │   └── hybrid/
-│       └── retriever.py          # [TODO] Hybrid (RRF) 검색
+│       └── retriever.py          # ✅ Hybrid (RRF) 검색
 │
-├── .env                          # API 키 설정 (gitignore 대상)
+├── .env                          # API 키 설정 (gitignore 대상, 커밋 금지)
 ├── .env.example                  # .env 템플릿
+├── Report.md                     # 실행 결과 및 분석 리포트
 └── requirements.txt              # 패키지 의존성
 ```
 
-## 구현해야 할 함수 (총 9개)
+## 구현 함수 (총 9개) — 구현 완료
 
 ### Step 1. 임베딩
 
@@ -86,20 +96,56 @@ Rag-session/
 - API: OpenAI 호환 (`https://api.upstage.ai/v1/solar`)
 - temperature=0, max_tokens=1024
 
-## 실행 방법
+## 셋업
+
+### 1. 가상환경 + 패키지 설치
+
+**Windows (PowerShell)**
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+**macOS / Linux**
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+### 2. 환경변수 설정
+
+`.env.example`을 `.env`로 복사한 뒤 실제 값을 채웁니다. (`.env`는 gitignore 대상 — 커밋 금지)
+
+```
+UPSTAGE_API_KEY1=...     # Upstage Solar (임베딩 여러 키 병렬 지원: KEY1, KEY2, ...)
+PINECONE_API_KEY=...
+PINECONE_INDEX=...       # 아래에서 만든 인덱스 이름
+ELASTIC_ENDPOINT=...
+ELASTIC_API_KEY=...
+```
+
+### 3. Pinecone 인덱스 생성
+
+Pinecone 콘솔에서 인덱스를 미리 생성합니다 (코드는 자동 생성하지 않음).
+
+- **Dimension: 4096** (Solar 임베딩 차원)
+- **Metric: cosine**
+- 생성한 인덱스 이름을 `.env`의 `PINECONE_INDEX`에 입력
+
+> Elasticsearch 인덱스(`wiki-bm25`, `wiki-hybrid`)는 적재 시 코드가 자동 생성합니다.
+
+## 실행
 
 ```bash
-# 1. 가상환경 활성화
-source .venv/bin/activate
-
-# 2. Streamlit 실행
 streamlit run app/streamlit_app.py
 ```
 
 ## 검증 방법
 
 1. **Data Management 탭** - Download → Embedding → ES BM25 → Pinecone → ES Hybrid 순서로 적재
-2. **Search Playground 탭** - 쿼리 입력 후 BM25/Vector/Hybrid 검색 결과 확인
+2. **Search Playground 탭** - 쿼리 입력 후 BM25/Vector/Hybrid 검색 결과 비교
 3. **RAG Test 탭** - "Who suggested Lincoln grow a beard?" 입력 후 No RAG vs RAG 답변 비교
-   - No RAG: 정확한 답을 모를 가능성 높음
-   - RAG: "11-year-old Grace Bedell" 답변 확인
+   - No RAG: 정확한 답을 모를 가능성 높음 (환각)
+   - RAG: "Grace Bedell" 정답 확인

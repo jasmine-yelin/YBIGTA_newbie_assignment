@@ -15,7 +15,7 @@ import os
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
-from threading import Lock
+from threading import Lock, current_thread
 
 import numpy as np
 from dotenv import load_dotenv
@@ -125,6 +125,17 @@ def embed_passages(texts: list[str], ids: list[str], progress_callback=None) -> 
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
     pbar = tqdm(total=total, desc="Embedding passages")
 
+    # Capture the Streamlit script-run context (if running under Streamlit) so
+    # worker threads can update UI widgets. Without this, calling a Streamlit
+    # progress callback from a worker thread raises NoSessionContext.
+    try:
+        from streamlit.runtime.scriptrunner import add_script_run_ctx, get_script_run_ctx
+
+        _st_ctx = get_script_run_ctx()
+    except Exception:
+        add_script_run_ctx = None
+        _st_ctx = None
+
     def checkpoint() -> None:
         """Persist the longest complete contiguous prefix so a crash doesn't lose work."""
         complete: list[list[float]] = []
@@ -138,6 +149,10 @@ def embed_passages(texts: list[str], ids: list[str], progress_callback=None) -> 
 
     def worker(key: str, worker_id: int) -> None:
         nonlocal done
+        # Attach the Streamlit context to this worker thread so progress_callback
+        # (which touches Streamlit widgets) works instead of raising NoSessionContext.
+        if add_script_run_ctx is not None and _st_ctx is not None:
+            add_script_run_ctx(current_thread(), _st_ctx)
         client = OpenAI(api_key=key, base_url=BASE_URL)
         for batch_idx in range(worker_id, len(batches), len(keys)):
             embeddings = _embed_batch_safe(client, batches[batch_idx])
@@ -147,7 +162,11 @@ def embed_passages(texts: list[str], ids: list[str], progress_callback=None) -> 
                 pbar.update(len(embeddings))
                 checkpoint()
                 if progress_callback:
-                    progress_callback(done, total)
+                    # A UI callback must never crash the embedding computation.
+                    try:
+                        progress_callback(done, total)
+                    except Exception:
+                        pass
             time.sleep(MIN_INTERVAL)
 
     try:
